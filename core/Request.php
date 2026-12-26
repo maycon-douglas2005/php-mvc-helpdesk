@@ -14,6 +14,7 @@ final class Request
      * @param array<string, string> $headers
      * @param array<string, mixed> $body
      * @param array<string, string> $routeParams
+     * @param array<string, mixed> $attributes
      */
     public function __construct(
         private string $method,
@@ -22,6 +23,7 @@ final class Request
         private array $headers = [],
         private array $body = [],
         private array $routeParams = [],
+        private array $attributes = [],
     ) {}
 
     /**
@@ -111,6 +113,19 @@ final class Request
     public function routeParam(string $key, ?string $default = null): ?string
     {
         return $this->routeParams[$key] ?? $default;
+    }
+
+    public function withAttribute(string $key, mixed $value): self
+    {
+        $clone = clone $this;
+        $clone->attributes[$key] = $value;
+
+        return $clone;
+    }
+
+    public function attribute(string $key, mixed $default = null): mixed
+    {
+        return $this->attributes[$key] ?? $default;
     }
 
     /**

@@ -7,41 +7,65 @@ namespace Core;
 final class Router
 {
     /**
-     * @var list<array{method: string, regex: string, handler: callable}>
+     * @var list<array{
+     *     method: string,
+     *     regex: string,
+     *     handler: callable(Request): void,
+     *     middlewares: list<callable(Request, callable(Request): void): void>
+     * }>
      */
     private array $routes = [];
 
-    public function get(string $pattern, callable $handler): void
+    /**
+     * @param list<callable(Request, callable(Request): void): void> $middlewares
+     */
+    public function get(string $pattern, callable $handler, array $middlewares = []): void
     {
-        $this->add('GET', $pattern, $handler);
+        $this->add('GET', $pattern, $handler, $middlewares);
     }
 
-    public function post(string $pattern, callable $handler): void
+    /**
+     * @param list<callable(Request, callable(Request): void): void> $middlewares
+     */
+    public function post(string $pattern, callable $handler, array $middlewares = []): void
     {
-        $this->add('POST', $pattern, $handler);
+        $this->add('POST', $pattern, $handler, $middlewares);
     }
 
-    public function put(string $pattern, callable $handler): void
+    /**
+     * @param list<callable(Request, callable(Request): void): void> $middlewares
+     */
+    public function put(string $pattern, callable $handler, array $middlewares = []): void
     {
-        $this->add('PUT', $pattern, $handler);
+        $this->add('PUT', $pattern, $handler, $middlewares);
     }
 
-    public function patch(string $pattern, callable $handler): void
+    /**
+     * @param list<callable(Request, callable(Request): void): void> $middlewares
+     */
+    public function patch(string $pattern, callable $handler, array $middlewares = []): void
     {
-        $this->add('PATCH', $pattern, $handler);
+        $this->add('PATCH', $pattern, $handler, $middlewares);
     }
 
-    public function delete(string $pattern, callable $handler): void
+    /**
+     * @param list<callable(Request, callable(Request): void): void> $middlewares
+     */
+    public function delete(string $pattern, callable $handler, array $middlewares = []): void
     {
-        $this->add('DELETE', $pattern, $handler);
+        $this->add('DELETE', $pattern, $handler, $middlewares);
     }
 
-    public function add(string $method, string $pattern, callable $handler): void
+    /**
+     * @param list<callable(Request, callable(Request): void): void> $middlewares
+     */
+    public function add(string $method, string $pattern, callable $handler, array $middlewares = []): void
     {
         $this->routes[] = [
             'method' => strtoupper($method),
             'regex' => $this->compilePattern($pattern),
             'handler' => $handler,
+            'middlewares' => $middlewares,
         ];
     }
 
@@ -69,7 +93,15 @@ final class Router
                 }
             }
 
-            ($route['handler'])($request->withRouteParams($params));
+            $requestWithParams = $request->withRouteParams($params);
+
+            MiddlewarePipeline::handle(
+                $requestWithParams,
+                $route['middlewares'],
+                static function (Request $req) use ($route): void {
+                    ($route['handler'])($req);
+                }
+            );
 
             return;
         }
